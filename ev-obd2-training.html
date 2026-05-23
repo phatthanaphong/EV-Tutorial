@@ -1,0 +1,2065 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EV OBD2 Diagnostic Training | Deepal L07 / S07</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Noto+Sans+Thai:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e14;
+    --surface: #111720;
+    --surface2: #161e2a;
+    --border: #1e2d3d;
+    --accent: #00d4ff;
+    --accent2: #00ff9d;
+    --warn: #ffb800;
+    --danger: #ff4444;
+    --text: #c9d1d9;
+    --text-dim: #58686f;
+    --text-bright: #e6edf3;
+    --mono: 'IBM Plex Mono', monospace;
+    --thai: 'Noto Sans Thai', sans-serif;
+    --radius: 6px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--thai);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* === SCAN LINE EFFECT === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,212,255,0.012) 2px,
+      rgba(0,212,255,0.012) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* === TOP BAR === */
+  .topbar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .topbar-meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* === HERO === */
+  .hero {
+    background: linear-gradient(135deg, #0d1a2a 0%, #0a1520 60%, #080f1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 32px 40px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero::after {
+    content: 'XTOOL';
+    position: absolute;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%) rotate(90deg);
+    font-family: var(--mono);
+    font-size: 80px;
+    font-weight: 700;
+    color: rgba(0,212,255,0.04);
+    letter-spacing: 10px;
+    pointer-events: none;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    border-radius: 20px;
+    padding: 4px 14px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--text-bright);
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+
+  .hero h1 span { color: var(--accent); }
+
+  .hero-sub {
+    font-size: 14px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+    font-family: var(--mono);
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .stat {
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent2);
+    display: block;
+  }
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  /* === FILTER BAR === */
+  .filterbar {
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-right: 4px;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+
+  .filter-btn.cat-battery.active { background: var(--accent); border-color: var(--accent); }
+  .filter-btn.cat-bms.active { background: #8b5cf6; border-color: #8b5cf6; color: #fff; }
+  .filter-btn.cat-thermal.active { background: var(--warn); border-color: var(--warn); color: #000; }
+  .filter-btn.cat-charge.active { background: var(--accent2); border-color: var(--accent2); color: #000; }
+  .filter-btn.cat-balance.active { background: #f97316; border-color: #f97316; color: #000; }
+  .filter-btn.cat-sensor.active { background: #ec4899; border-color: #ec4899; color: #fff; }
+  .filter-btn.cat-comm.active { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+  .search-box {
+    margin-left: auto;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 5px 14px;
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: 12px;
+    width: 220px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .search-box:focus { border-color: var(--accent); }
+  .search-box::placeholder { color: var(--text-dim); }
+
+  /* === PROGRESS === */
+  .progress-bar-wrap {
+    padding: 12px 24px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .progress-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent2);
+    white-space: nowrap;
+  }
+
+  /* === CASE GRID === */
+  .case-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+    padding: 24px;
+  }
+
+  /* === CASE CARD === */
+  .case-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s;
+    position: relative;
+  }
+
+  .case-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .case-card.done {
+    border-color: var(--accent2);
+    opacity: 0.75;
+  }
+
+  .case-card.done::after {
+    content: '✓ เสร็จแล้ว';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: var(--accent2);
+    color: #000;
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+  }
+
+  .card-header {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .case-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    min-width: 32px;
+  }
+
+  .case-code {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 1px;
+    flex: 1;
+  }
+
+  .cat-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .cat-battery .cat-badge { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .cat-bms .cat-badge { background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.3); }
+  .cat-thermal .cat-badge { background: rgba(255,184,0,0.15); color: var(--warn); border: 1px solid rgba(255,184,0,0.3); }
+  .cat-charge .cat-badge { background: rgba(0,255,157,0.15); color: var(--accent2); border: 1px solid rgba(0,255,157,0.3); }
+  .cat-balance .cat-badge { background: rgba(249,115,22,0.15); color: #fb923c; border: 1px solid rgba(249,115,22,0.3); }
+  .cat-sensor .cat-badge { background: rgba(236,72,153,0.15); color: #f472b6; border: 1px solid rgba(236,72,153,0.3); }
+  .cat-comm .cat-badge { background: rgba(255,68,68,0.15); color: #f87171; border: 1px solid rgba(255,68,68,0.3); }
+
+  .sev-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .sev-high { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+  .sev-med { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .sev-low { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+
+  .card-body {
+    padding: 14px 16px;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-bright);
+    margin-bottom: 6px;
+    line-height: 1.4;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.5;
+    margin-bottom: 12px;
+  }
+
+  .card-tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 3px;
+  }
+
+  .card-footer {
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .step-count {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+  }
+
+  .btn-open {
+    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 4px 12px;
+    border-radius: 3px;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+  }
+
+  .btn-open:hover { background: var(--accent); color: #000; }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(4px);
+    z-index: 200;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    width: 100%;
+    max-width: 720px;
+    max-height: 88vh;
+    overflow-y: auto;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-head {
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .modal-title-group { flex: 1; }
+
+  .modal-code {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text-bright);
+    margin-top: 4px;
+  }
+
+  .modal-close {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    width: 32px; height: 32px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .modal-close:hover { border-color: var(--danger); color: var(--danger); }
+
+  .modal-body { padding: 24px; }
+
+  /* Section */
+  .section {
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Info Grid */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .info-item {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+  }
+
+  .info-item-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+
+  .info-item-val {
+    font-size: 13px;
+    color: var(--text-bright);
+    font-weight: 500;
+  }
+
+  /* Steps */
+  .steps-list { list-style: none; }
+
+  .step-item {
+    display: flex;
+    gap: 14px;
+    margin-bottom: 12px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #000;
+    background: var(--accent);
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .step-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+    flex: 1;
+  }
+
+  .step-text strong { color: var(--text-bright); }
+  .step-text code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 3px;
+    color: var(--accent);
+  }
+
+  /* Expected value */
+  .expected-box {
+    background: rgba(0,255,157,0.06);
+    border: 1px solid rgba(0,255,157,0.25);
+    border-radius: 4px;
+    padding: 12px 16px;
+  }
+
+  .expected-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--accent2);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+  }
+
+  .expected-val {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-bright);
+  }
+
+  /* Cause list */
+  .cause-list { list-style: none; }
+
+  .cause-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+
+  .cause-bullet {
+    color: var(--warn);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .cause-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Fix list */
+  .fix-item {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+    align-items: flex-start;
+  }
+
+  .fix-bullet {
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 12px;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .fix-text {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  /* Danger note */
+  .danger-box {
+    background: rgba(255,68,68,0.08);
+    border: 1px solid rgba(255,68,68,0.3);
+    border-radius: 4px;
+    padding: 12px 16px;
+    font-size: 13px;
+    color: #fca5a5;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  /* Modal footer */
+  .modal-foot {
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    bottom: 0;
+    background: var(--surface);
+  }
+
+  .btn-done {
+    background: var(--accent2);
+    border: none;
+    color: #000;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 8px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity 0.2s;
+  }
+
+  .btn-done:hover { opacity: 0.85; }
+
+  .btn-done.undone {
+    background: var(--border);
+    color: var(--text-dim);
+  }
+
+  .btn-nav {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 7px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-nav:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-nav:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+
+  /* Empty state */
+  .empty-state {
+    grid-column: 1/-1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .case-grid { grid-template-columns: 1fr; padding: 16px; gap: 12px; }
+    .hero { padding: 32px 20px 28px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .filterbar { padding: 12px 16px; }
+    .modal-body { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    EV·OBD2·TRAINER
+  </div>
+  <div class="topbar-meta">DEEPAL L07 / S07 · XTOOL SCANNER</div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">🔌 แบตเตอรี่ระบบ EV Training Module</div>
+  <h1>วินิจฉัยข้อผิดพลาด <span>Battery System</span><br>ด้วยเครื่อง XTOOL</h1>
+  <div class="hero-sub">Deepal L07 · S07 · OBD2 Diagnostic Cases · 60 กรณีศึกษา</div>
+  <div class="hero-stats">
+    <div class="stat"><span class="stat-val" id="total-count">60</span><span class="stat-lbl">TOTAL CASES</span></div>
+    <div class="stat"><span class="stat-val" id="done-count">0</span><span class="stat-lbl">COMPLETED</span></div>
+    <div class="stat"><span class="stat-val">7</span><span class="stat-lbl">CATEGORIES</span></div>
+    <div class="stat"><span class="stat-val">XTOOL</span><span class="stat-lbl">SCANNER</span></div>
+  </div>
+</div>
+
+<!-- FILTER BAR -->
+<div class="filterbar">
+  <span class="filter-label">FILTER:</span>
+  <button class="filter-btn active" data-cat="all">ทั้งหมด</button>
+  <button class="filter-btn cat-battery" data-cat="battery">🔋 Battery Voltage</button>
+  <button class="filter-btn cat-bms" data-cat="bms">⚙️ BMS</button>
+  <button class="filter-btn cat-thermal" data-cat="thermal">🌡️ Thermal</button>
+  <button class="filter-btn cat-charge" data-cat="charge">⚡ Charging</button>
+  <button class="filter-btn cat-balance" data-cat="balance">⚖️ Cell Balance</button>
+  <button class="filter-btn cat-sensor" data-cat="sensor">📡 Sensor</button>
+  <button class="filter-btn cat-comm" data-cat="comm">🔗 Communication</button>
+  <input class="search-box" type="text" placeholder="🔍  ค้นหา DTC หรือชื่อเคส..." id="search-input">
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-bar-wrap">
+  <span class="progress-label">PROGRESS</span>
+  <div class="progress-track"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <span class="progress-count" id="progress-text">0 / 60</span>
+</div>
+
+<!-- CASE GRID -->
+<div class="case-grid" id="case-grid"></div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal" id="modal-box">
+    <div class="modal-head">
+      <div class="modal-title-group">
+        <div class="modal-code" id="m-code"></div>
+        <div class="modal-title" id="m-title"></div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="m-body"></div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px">
+        <button class="btn-nav" id="btn-prev" onclick="navCase(-1)">◀ ก่อนหน้า</button>
+        <button class="btn-nav" id="btn-next" onclick="navCase(1)">ถัดไป ▶</button>
+      </div>
+      <button class="btn-done" id="btn-done" onclick="toggleDone()">✓ ทำแบบฝึกหัดเสร็จแล้ว</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const CASES = [
+  // === BATTERY VOLTAGE (01-12) ===
+  {id:1,code:"P0A0B",cat:"battery",sev:"high",
+   title:"แรงดันแบตเตอรีต่ำกว่าเกณฑ์",
+   desc:"ระบบตรวจพบแรงดันรวมของแพ็กแบตเตอรีต่ำกว่าค่าจำกัดต่ำสุดที่กำหนด",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro / X100 PAD3",
+   steps:[
+     {t:"เชื่อมต่อ XTOOL", s:"เสียบหัว OBD2 ที่ขั้ว OBD ใต้พวงมาลัย — เปิดกุญแจไปที่ตำแหน่ง ON (ไม่สตาร์ท)"},
+     {t:"เลือกระบบ BMS", s:"เมนู <strong>Diagnosis → Select Vehicle → Deepal → L07/S07 → BMS Battery Management</strong>"},
+     {t:"อ่าน DTC", s:"กด <strong>Read Codes</strong> → ยืนยันรหัส <code>P0A0B</code> ปรากฏ"},
+     {t:"ดู Live Data", s:"เข้าเมนู <strong>Live Data</strong> → เลือก <code>Pack Voltage Total</code> บันทึกค่าที่อ่านได้"},
+     {t:"ตรวจเซลล์แรงดันต่ำ", s:"เปิดดู <code>Cell Voltage Min</code> — เซลล์ใดต่ำกว่า <strong>2.8V</strong> ถือว่าผิดปกติ"},
+     {t:"ล้างโค้ด + ทดสอบ", s:"กด <strong>Clear Codes</strong> → ขับทดสอบสั้นๆ → อ่านโค้ดอีกครั้ง"}
+   ],
+   expected:"Pack Voltage: 340–420V (L07) | Cell Min: ≥ 3.0V",
+   causes:["แบตเตอรีเสื่อมสภาพ — SOH ต่ำ","เซลล์ใดเซลล์หนึ่งช็อต (Cell Short)","ใช้งานจนหมดเกินขีดจำกัด (Over-discharge)","ความสูญเสียจาก Balancing ผิดปกติ"],
+   fixes:["ตรวจสอบ SOH ด้วย XTOOL ในเมนู Battery Health","Activate Cell Balancing ผ่านหน้าต่าง Special Functions","หากเซลล์เสีย ต้องเปลี่ยน Module","ชาร์จแบตเตอรีช้า (AC) แล้วทดสอบใหม่"],
+   danger:"ห้ามสตาร์ทรถหากแรงดันต่ำกว่า 300V — อาจเสียหายต่อ Inverter"},
+
+  {id:2,code:"P0A0C",cat:"battery",sev:"high",
+   title:"แรงดันแบตเตอรีสูงเกินเกณฑ์",
+   desc:"แพ็กแบตเตอรีถูกชาร์จเกิน OVP (Over-Voltage Protection) จนระบบตัดวงจร",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"เชื่อมต่อ + เลือกระบบ BMS",s:"เสียบ OBD2 → เปิด ON → เมนู <strong>Deepal → BMS</strong>"},
+     {t:"อ่าน DTC", s:"Read Codes → บันทึก <code>P0A0C</code>"},
+     {t:"ตรวจ Cell Voltage Max", s:"Live Data → <code>Cell Voltage Max</code> — ถ้าเกิน <strong>4.25V</strong> ยืนยันความผิดปกติ"},
+     {t:"ตรวจ Charger Output", s:"เข้า Live Data ดู <code>Charger Output Voltage</code> — ปกติไม่เกิน 450V"},
+     {t:"ตรวจเซ็นเซอร์ BMS", s:"ดู <code>BMS Sensor Status</code> — Fault flag ต้องไม่ติด"},
+     {t:"Clear + ทดสอบชาร์จ", s:"ล้างโค้ด → ชาร์จใหม่ → Monitor ค่า Voltage"}
+   ],
+   expected:"Cell Voltage Max: ≤ 4.20V ขณะชาร์จ | OVP Threshold: 4.25V",
+   causes:["Charger ภายนอกผิดปกติ","BMS OVP circuit เสีย","Cell sensing ผิดพลาด (อ่านค่าสูงเกินจริง)"],
+   fixes:["ตรวจสอบ On-board Charger ด้วยการ Actuate Test","เปลี่ยน BMS Module หากวงจร OVP เสีย","สอบเทียบเซ็นเซอร์แรงดัน"],
+   danger:"ห้ามชาร์จต่อก่อนแก้ไข — เสี่ยงไฟไหม้จาก Thermal Runaway"},
+
+  {id:3,code:"P0AFA",cat:"battery",sev:"med",
+   title:"แรงดันแบตเตอรีต่ำขณะขับ (Driving Undervoltage)",
+   desc:"ระบบตรวจพบแรงดันแพ็กต่ำลงเร็วผิดปกติขณะให้กำลัง",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"เชื่อมต่อและอ่าน DTC",s:"OBD2 ON → BMS → Read Codes"},
+     {t:"เปิด Live Data Logging",s:"Live Data → เลือก Pack Voltage + Current + SOC → กด Record"},
+     {t:"จำลองภาระ",s:"เปิด AC + ไฟ + เหยียบคันเร่งเบาๆ → สังเกตแรงดันที่ตก"},
+     {t:"ตรวจ Internal Resistance",s:"ดู <code>Cell Internal Resistance</code> — ค่าสูงผิดปกติบ่งบอกแบตเสื่อม"},
+     {t:"ดู SOH",s:"Special Functions → <strong>Battery Health Check</strong>"},
+     {t:"สรุปผล",s:"เปรียบค่า IR กับ Spec Table ใน Service Manual"}
+   ],
+   expected:"Internal Resistance: < 2mΩ/cell | SOH: > 80%",
+   causes:["SOH ต่ำ (แบตเสื่อม)","ความต้านทานภายในสูง","Contact resistance สูงที่ขั้วต่อ Module"],
+   fixes:["ถ้า SOH < 70% แนะนำเปลี่ยนแพ็ก","ทำความสะอาดขั้วต่อและ torque ให้ได้ spec","ทดสอบซ้ำหลัง Climate Control"],
+   danger:""},
+
+  {id:4,code:"P0A80",cat:"battery",sev:"high",
+   title:"Battery Pack Deterioration — SOH ต่ำ",
+   desc:"BMS แจ้งเตือนสุขภาพแบตเตอรีต่ำกว่าเกณฑ์ที่ยอมรับได้",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"เข้า Battery Health Check",s:"BMS → Special Functions → <strong>Battery Condition Evaluation</strong>"},
+     {t:"อ่าน SOH",s:"ดูค่า <code>State of Health (%)</code> บันทึกผล"},
+     {t:"ดู Cycle Count",s:"Live Data → <code>Charge Cycle Count</code>"},
+     {t:"วิเคราะห์ Cell Spread",s:"ดู Max/Min Cell Voltage ต่าง — ถ้าต่างเกิน 100mV บ่งบอก Imbalance"},
+     {t:"บันทึกรายงาน",s:"XTOOL Print Report → บันทึก PDF เพื่อแนบใบงาน"},
+     {t:"แนะนำลูกค้า",s:"แจ้งผล SOH + อายุการใช้งานที่เหลือโดยประมาณ"}
+   ],
+   expected:"SOH: ≥ 80% (ปกติ) | Cycle Count ตาม Warranty",
+   causes:["อายุการใช้งานมาก (High Mileage)","ชาร์จ DC Fast Charge บ่อยเกิน","การเก็บรักษาในอุณหภูมิสูง"],
+   fixes:["หากอยู่ในระยะประกัน → ยื่นเรื่อง Warranty","แนะนำใช้ AC Charging เป็นหลัก","หลีกเลี่ยงชาร์จถึง 100% ทุกวัน"],
+   danger:""},
+
+  {id:5,code:"P0AF0",cat:"battery",sev:"med",
+   title:"แรงดัน 12V Auxiliary Battery ต่ำ",
+   desc:"แบตเตอรีเสริม 12V ที่จ่ายไฟให้ระบบอิเล็กทรอนิกส์มีแรงดันต่ำ",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"อ่าน DTC",s:"Diagnosis → BMS → Read Codes"},
+     {t:"ดู 12V Battery Voltage",s:"Live Data → <code>12V Aux Battery Voltage</code>"},
+     {t:"ตรวจ DC-DC Converter",s:"Live Data → <code>DC-DC Output Voltage</code> — ต้องอยู่ที่ 13.8–14.5V"},
+     {t:"Actuate DC-DC",s:"Special Functions → <strong>DC-DC Converter Activation</strong> → สังเกตแรงดันขึ้น"},
+     {t:"ตรวจสายและขั้ว",s:"ตรวจสาย 12V Battery — corrosion หรือ loose terminal"},
+     {t:"Clear & Monitor",s:"ล้างโค้ด → ทดสอบ 10 นาที"}
+   ],
+   expected:"12V Battery: ≥ 12.5V | DC-DC Output: 13.8–14.5V",
+   causes:["12V Battery เสื่อมอายุ","DC-DC Converter เสีย","สายไฟรั่ว (Parasitic Drain)"],
+   fixes:["เปลี่ยน 12V Battery","ตรวจ DC-DC Converter","ทดสอบ Parasitic Current < 20mA"],
+   danger:""},
+
+  {id:6,code:"P0A9C",cat:"battery",sev:"med",
+   title:"แรงดัน Cell กลุ่มที่ 1 ต่ำผิดปกติ",
+   desc:"เซลล์กลุ่ม 1 (Module 1) มีแรงดันต่ำกว่าเซลล์อื่นเกิน 200mV",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"อ่านโค้ด",s:"BMS → Read Codes"},
+     {t:"ดู Cell Group Voltage",s:"Live Data → <code>Cell Group 1 Voltage</code> เทียบกับ Group 2-N"},
+     {t:"ตรวจ Spread",s:"คำนวณ Max-Min Voltage ต่าง — เกิน 200mV ถือผิดปกติ"},
+     {t:"เปิด Balancing",s:"Special Functions → <strong>Active Cell Balancing</strong> → รอ 30 นาที"},
+     {t:"อ่านค่าซ้ำ",s:"Live Data → ดูว่า Spread ลดลงหลัง Balancing"},
+     {t:"ตัดสินใจ",s:"ถ้า Spread ยังเกิน 300mV หลัง Balance → Module เสีย"}
+   ],
+   expected:"Cell Group Spread: < 50mV (ดี) | < 100mV (ยอมรับได้)",
+   causes:["เซลล์ในกลุ่มเสื่อมเร็ว","Balancing circuit ของ Module ผิดปกติ","Internal Short ในเซลล์"],
+   fixes:["เปลี่ยน Battery Module ที่ผิดปกติ","ตรวจ BMS Board ในกลุ่มนั้น","Active Balance ก่อนตัดสินใจ"],
+   danger:""},
+
+  {id:7,code:"P0A9D",cat:"battery",sev:"med",
+   title:"แรงดัน Cell กลุ่มที่ 2 สูงผิดปกติ",
+   desc:"Module 2 มีแรงดันสูงกว่ากลุ่มอื่น — อาจเกิดจาก Balancing ค้าง",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read Codes",s:"BMS → Read Codes → P0A9D"},
+     {t:"ดู Cell Group 2",s:"Live Data → <code>Cell Group 2 Voltage</code>"},
+     {t:"เปรียบเทียบทุก Group",s:"ดู Group 1-N ทั้งหมด — ระบุ Group ที่สูงผิดปกติ"},
+     {t:"Force Balancing",s:"Special Functions → Force Cell Balance on Group 2"},
+     {t:"ตรวจ Balance Resistor",s:"ถ้า Balance ไม่ลด — ตรวจ Board Balance circuit"},
+     {t:"Clear Codes",s:"ล้างและทดสอบชาร์จ 1 รอบ"}
+   ],
+   expected:"Group Voltage ±30mV จาก Average",
+   causes:["Balance circuit บน BMS ขัดข้อง","Cell Self-discharge ต่างกัน"],
+   fixes:["Force Balance ผ่าน XTOOL","เปลี่ยน BMS Module"],
+   danger:""},
+
+  {id:8,code:"P0ABA",cat:"battery",sev:"low",
+   title:"SOC (State of Charge) คลาดเคลื่อน",
+   desc:"ค่า SOC ที่แสดงบนหน้าจอไม่ตรงกับแรงดันจริง — เกิด Estimation Error",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"อ่านโค้ด",s:"BMS → Read Codes"},
+     {t:"เปรียบ SOC vs Voltage",s:"Live Data → ดู <code>SOC%</code> เทียบ <code>Pack Voltage</code> — ต้องสอดคล้อง"},
+     {t:"Calibrate SOC",s:"Special Functions → <strong>SOC Calibration / Reset</strong>"},
+     {t:"ชาร์จจน 100%",s:"ชาร์จ AC จน 100% → ค้างไว้ 30 นาที (Full Charge Calibration)"},
+     {t:"Discharge ทดสอบ",s:"ขับจน 10% → ดู SOC Accuracy"},
+     {t:"อ่านซ้ำ",s:"ตรวจหลังผ่านไป 3 รอบชาร์จ"}
+   ],
+   expected:"SOC Error: < ±5%",
+   causes:["รีเซ็ต BMS โดยไม่ calibrate","เซ็นเซอร์กระแสเสื่อม","แบตเตอรีเสื่อม SOH ต่ำ"],
+   fixes:["SOC Reset + Full Charge Calibration","ตรวจ/เปลี่ยนเซ็นเซอร์กระแส (Hall Sensor)"],
+   danger:""},
+
+  {id:9,code:"P0AC4",cat:"battery",sev:"med",
+   title:"กระแสแบตเตอรีผิดปกติ (Overcurrent)",
+   desc:"ระบบตรวจพบกระแสไหลสูงเกิน Limit ที่กำหนด ขณะเร่งหรือ Regen",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read Codes",s:"BMS → Read Codes → P0AC4"},
+     {t:"ดู Pack Current",s:"Live Data → <code>Pack Current (A)</code>"},
+     {t:"ตรวจ Limit",s:"ดู <code>Max Discharge Current</code> ใน Live Data"},
+     {t:"ทดสอบ Regen",s:"ขับ 30 กม./ชม. → ปล่อยคันเร่ง → ดู Regen Current"},
+     {t:"Actuate Contactor",s:"Special Functions → Contactor Test → ยืนยัน Contactor ทำงานถูก"},
+     {t:"ตรวจ Fuse HV",s:"ตรวจ High Voltage Fuse ใน Battery Box"}
+   ],
+   expected:"Peak Discharge: ≤ 400A | Regen: ≤ 150A",
+   causes:["Thermal derating ลดกระแสสูงสุด","Contactor ไม่สนิท — Resistance สูง","Motor Driver (Inverter) สั่ง Current เกิน"],
+   fixes:["ตรวจ Thermal Management ก่อน","เปลี่ยน Contactor","อัพเดต Firmware Inverter"],
+   danger:"ระวัง HV System — ต้องใส่ PPE HV ก่อนแตะขั้วไฟฟ้าแรงสูง"},
+
+  {id:10,code:"P0AAB",cat:"battery",sev:"high",
+   title:"แรงดัน Isolation ต่ำ (Insulation Fault)",
+   desc:"ระบบตรวจพบค่าความเป็นฉนวนระหว่างวงจร HV กับตัวถังต่ำกว่า Limit",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"BMS → Read Codes → P0AAB"},
+     {t:"ดู Insulation Resistance",s:"Live Data → <code>HV Insulation Resistance</code> — ต้องมากกว่า 500 kΩ"},
+     {t:"ตรวจ Isolation Monitor",s:"Live Data → <code>IMD Status</code> (Insulation Monitoring Device)"},
+     {t:"ตรวจสายไฟ HV",s:"ตรวจสาย HV ทุกเส้น — หาจุด Pinch หรือ Burn Mark"},
+     {t:"ตรวจ Connector HV",s:"ดู Orange Connector ทุกจุด — ต้องล็อคสนิท ไม่มีรอยน้ำ"},
+     {t:"หากพบ",s:"เปลี่ยนสาย/Connector ที่ผิดปกติ → ทดสอบ Isolation ใหม่"}
+   ],
+   expected:"Insulation: > 500 kΩ (ปกติ > 1 MΩ)",
+   causes:["สายไฟ HV ชำรุด / ฉนวนละลาย","น้ำเข้า HV Connector","Chiller หรือ Heater แบตเตอรีรั่ว"],
+   fixes:["เปลี่ยนสายหรือ Connector ที่เสีย","ซีลจุดรั่ว","ตรวจ Battery Coolant System"],
+   danger:"⚠️ CRITICAL — ห้ามแตะส่วนใดของ HV System ก่อนตรวจสอบและล็อค MSD (Service Disconnect)"},
+
+  {id:11,code:"P0AB5",cat:"battery",sev:"high",
+   title:"Main Contactor เปิดไม่ได้ (Stuck Closed)",
+   desc:"Contactor หลักค้างในตำแหน่ง Closed — วงจร HV ไม่สามารถตัดได้",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read Codes",s:"BMS → P0AB5"},
+     {t:"Contactor Status",s:"Live Data → <code>Main Contactor State</code>"},
+     {t:"Power OFF Test",s:"ดับรถ → Live Data → ดู Contactor State — ต้องเปลี่ยนเป็น OPEN"},
+     {t:"Actuate Contactor",s:"Special Functions → <strong>Contactor Open/Close Test</strong>"},
+     {t:"ตรวจ Driver Circuit",s:"ตรวจ BMS Driver Output Voltage ไปยัง Coil Contactor"},
+     {t:"ตัดสินใจ",s:"ถ้า Actuate แล้วไม่ทำงาน → เปลี่ยน Contactor Assembly"}
+   ],
+   expected:"Contactor สลับ Open/Close ตาม Command ภายใน 200ms",
+   causes:["Contactor Coil ขาด","Contact Welding (หลอมติดกัน)","BMS Driver Output เสีย"],
+   fixes:["เปลี่ยน Main Contactor","ตรวจ BMS Board Driver Section","ตรวจ Fuse ที่ขดลวด Contactor"],
+   danger:"ถ้า Contactor ค้าง Closed — HV ยังคงมีอยู่แม้ดับรถ ห้ามแตะ HV Components"},
+
+  {id:12,code:"P0A94",cat:"battery",sev:"med",
+   title:"Pre-charge Circuit ผิดปกติ",
+   desc:"วงจร Pre-charge ไม่สำเร็จ — แรงดันไม่ขึ้นถึง Inverter ก่อน Main Contactor Close",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read Codes",s:"BMS → P0A94"},
+     {t:"ดู Pre-charge Voltage",s:"Live Data → <code>Pre-charge Capacitor Voltage</code>"},
+     {t:"Power ON Monitor",s:"ดู Voltage Rise เมื่อเปิดกุญแจ — ต้องขึ้น > 95% ของ Pack Voltage ภายใน 3 วินาที"},
+     {t:"Actuate Pre-charge",s:"Special Functions → Pre-charge Test"},
+     {t:"ตรวจ Pre-charge Resistor",s:"ตรวจค่า Resistor Pre-charge (ปกติ 50–100Ω)"},
+     {t:"ตรวจ Main Contactor",s:"ดูว่า Main Contactor ปิดก่อน Pre-charge เสร็จหรือไม่"}
+   ],
+   expected:"Pre-charge Time: < 3 วินาที | Voltage: > 95% Pack",
+   causes:["Pre-charge Resistor ขาด/ค่าผิด","Pre-charge Relay เสีย","Bus Capacitor Inverter ผิดปกติ"],
+   fixes:["เปลี่ยน Pre-charge Resistor","เปลี่ยน Pre-charge Relay","ตรวจ Inverter DC Bus Capacitor"],
+   danger:""},
+
+  // === BMS (13-22) ===
+  {id:13,code:"P0A1F",cat:"bms",sev:"high",
+   title:"BMS Internal Communication Error",
+   desc:"BMS Controller ตรวจพบข้อผิดพลาดใน Internal CAN/SMBus ระหว่าง Master และ Slave",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"BMS → Read Codes → P0A1F"},
+     {t:"ดู BMS Status",s:"Live Data → <code>BMS Master Status</code> + <code>Slave Status</code>"},
+     {t:"ตรวจ Communication Bus",s:"ดู <code>BMS CAN Error Count</code> — ค่าไม่ควรเกิน 0"},
+     {t:"Power Cycle",s:"ดับรถสนิท 60 วินาที → เปิดใหม่ → Read Codes"},
+     {t:"ตรวจ Connector",s:"ตรวจ Connector BMS Harness ภายใน Battery Box"},
+     {t:"Update Firmware",s:"Special Functions → <strong>BMS Firmware Check/Update</strong>"}
+   ],
+   expected:"BMS Communication Error Count = 0",
+   causes:["สาย Harness BMS หลวม/ขาด","BMS Board เสีย","EMI รบกวน CAN Bus"],
+   fixes:["ยืนยัน Connector ทุกจุด","เปลี่ยน BMS Master Board","ตรวจ Shielding สาย CAN"],
+   danger:""},
+
+  {id:14,code:"P0A3A",cat:"bms",sev:"med",
+   title:"BMS Memory Error — NVM Fault",
+   desc:"BMS ไม่สามารถอ่าน/เขียนข้อมูลจาก Non-Volatile Memory ได้",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A3A"},
+     {t:"ดู Fault Log",s:"BMS → <strong>Fault Memory / Event Log</strong>"},
+     {t:"Reset BMS Memory",s:"Special Functions → <strong>BMS Memory Reset</strong>"},
+     {t:"Re-calibrate",s:"ทำ SOC Calibration + Capacity Learning ใหม่"},
+     {t:"Power Cycle",s:"ดับรถ 5 นาที → เปิด → Check"},
+     {t:"ตรวจ Voltage Supply BMS",s:"ดูแรงดันจ่ายให้ BMS Board — ต้องเสถียร 5V / 12V"}
+   ],
+   expected:"NVM Read/Write สำเร็จ | No Memory Fault",
+   causes:["BMS Board เสื่อม","แรงดันจ่ายกระตุก","ESD ทำลาย Memory Chip"],
+   fixes:["Reset + Recalibrate","เปลี่ยน BMS Board","ป้องกัน ESD ขณะซ่อม"],
+   danger:""},
+
+  {id:15,code:"P0A7E",cat:"bms",sev:"med",
+   title:"Battery Current Sensor Offset Error",
+   desc:"เซ็นเซอร์กระแส Hall Effect มีค่า Offset เกินเกณฑ์ — SOC คำนวณผิด",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"BMS → P0A7E"},
+     {t:"Zero Current Test",s:"ปิดภาระทั้งหมด → Live Data → <code>Pack Current</code> — ต้องเป็น 0±2A"},
+     {t:"ตรวจ Offset",s:"Special Functions → <strong>Current Sensor Calibration</strong>"},
+     {t:"Calibrate",s:"ทำ Zero-point Calibration ตามขั้นตอนใน XTOOL"},
+     {t:"ทดสอบภาระ",s:"เปิด AC → ดูกระแสขึ้น ดับ AC → กระแสลงตาม"},
+     {t:"Clear & Verify",s:"Clear Codes → ทดสอบอีก 3 รอบ"}
+   ],
+   expected:"Current Offset: < ±2A ขณะไม่มีภาระ",
+   causes:["Hall Sensor เสื่อม","แม่เหล็กใกล้เซ็นเซอร์","อุณหภูมิสูงทำ Offset เพิ่ม"],
+   fixes:["Calibrate ผ่าน XTOOL","เปลี่ยน Current Sensor","ตรวจ Magnetic Interference"],
+   danger:""},
+
+  {id:16,code:"P0A82",cat:"bms",sev:"high",
+   title:"BMS Shutdown — Emergency Disconnect",
+   desc:"BMS สั่งตัดวงจร HV ฉุกเฉินเนื่องจากตรวจพบความผิดปกติหลายอย่างพร้อมกัน",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read ALL DTC",s:"BMS → Read Codes — บันทึกทุก Code"},
+     {t:"ดู Freeze Frame",s:"Select DTC → <strong>Freeze Frame Data</strong> → บันทึกค่า ณ เวลาเกิดเหตุ"},
+     {t:"ลำดับความสำคัญ",s:"จัดลำดับ DTC ที่อาจเป็นสาเหตุหลัก"},
+     {t:"แก้ไขตามลำดับ",s:"แก้ DTC หลักก่อน → Clear → ทดสอบ → ตรวจ DTC ที่เหลือ"},
+     {t:"ดู Event Log",s:"BMS → Event History → ดูลำดับเหตุการณ์"},
+     {t:"Full System Check",s:"ตรวจทุกระบบ: Thermal, Voltage, Isolation, Communication"}
+   ],
+   expected:"No Active DTC หลังแก้ไข",
+   causes:["ความผิดปกติหลายอย่างสะสม","Over-temperature + Overvoltage พร้อมกัน","Software Fault"],
+   fixes:["แก้ DTC ทีละตัวตามลำดับ","อัพเดต BMS Firmware","ตรวจ Cooling System"],
+   danger:"⚠️ ห้ามบังคับ Reset โดยไม่แก้สาเหตุ"},
+
+  {id:17,code:"U0100",cat:"bms",sev:"high",
+   title:"Lost Communication with BMS ECU",
+   desc:"ECU ระบบอื่น (VCU/TCU) ไม่ได้รับสัญญาณจาก BMS บน CAN Bus",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"BMS + VCU → Read Codes → U0100"},
+     {t:"ตรวจ CAN Bus",s:"Live Data → <code>CAN Bus Status</code>"},
+     {t:"Power Cycle",s:"Battery Disconnect 5 นาที → Reconnect"},
+     {t:"ตรวจ OBD Port",s:"ตรวจขั้ว OBD2 หัก/งอ/สกปรก"},
+     {t:"ตรวจสาย CAN",s:"ตรวจสาย CAN H/L ระหว่าง BMS-VCU — ไม่ควร Short กัน"},
+     {t:"ตรวจ BMS Power",s:"ดูแรงดันจ่ายให้ BMS — ต้องครบทุก Pin"}
+   ],
+   expected:"CAN Communication: Active | No Bus Off Error",
+   causes:["สาย CAN ขาด/Short","BMS ไม่มีไฟเลี้ยง","Termination Resistor เสีย"],
+   fixes:["ตรวจ/ซ่อมสาย CAN","ตรวจ Fuse BMS Power","เปลี่ยน Termination Resistor 120Ω"],
+   danger:""},
+
+  {id:18,code:"P0A25",cat:"bms",sev:"med",
+   title:"Battery Contactor Driver Fault",
+   desc:"BMS ตรวจพบ Driver Output ให้ Contactor ผิดปกติ — Output ไม่ตรงกับ Command",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A25"},
+     {t:"Contactor Actuate Test",s:"Special Functions → Contactor Close/Open → สังเกตผล"},
+     {t:"ดู Driver Status",s:"Live Data → <code>Contactor Driver Output</code>"},
+     {t:"ตรวจ Coil Resistance",s:"ปลด Connector → วัด Resistance Contactor Coil (ปกติ 5–20Ω)"},
+     {t:"ตรวจ Driver Voltage",s:"วัดแรงดัน Driver Output ขณะ Command Close"},
+     {t:"ตัดสินใจ",s:"Driver OK + Coil OK → ตรวจ BMS Board"}
+   ],
+   expected:"Driver Output Voltage: 12V ขณะ Closed Command",
+   causes:["Contactor Coil ขาด","BMS Driver Transistor เสีย","Fuse Driver ขาด"],
+   fixes:["เปลี่ยน Contactor","เปลี่ยน BMS Board","ตรวจ/เปลี่ยน Fuse"],
+   danger:""},
+
+  {id:19,code:"P0A2F",cat:"bms",sev:"low",
+   title:"Battery Pack Capacity Deviation",
+   desc:"ค่า Capacity ที่วัดได้ต่างจาก Nominal Capacity เกิน 15%",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Battery Health Check",s:"Special Functions → Battery Condition Evaluation"},
+     {t:"ดู Measured Capacity",s:"Live Data → <code>Measured Capacity (Ah)</code>"},
+     {t:"Full Charge-Discharge Test",s:"ชาร์จ 100% → ขับจน 10% → คำนวณ Actual Capacity"},
+     {t:"Capacity Learning Reset",s:"Special Functions → <strong>Capacity Learning Reset</strong>"},
+     {t:"Re-learn",s:"ทำ 2-3 รอบ Full Charge-Discharge เพื่อ Re-learn Capacity"},
+     {t:"เปรียบกับ Spec",s:"เปรียบ Measured vs Spec (L07: 66kWh / S07: 80kWh)"}
+   ],
+   expected:"Capacity Deviation: < 10% จาก Nominal",
+   causes:["แบตเสื่อม","Capacity Learning ไม่ครบรอบ","Environmental Temperature ขณะ Measure"],
+   fixes:["Re-learn Capacity","หากต่างเกิน 20% → ประเมิน Warranty"],
+   danger:""},
+
+  {id:20,code:"P0A5C",cat:"bms",sev:"med",
+   title:"BMS Over-temperature Protection Active",
+   desc:"BMS สั่งลด Power เนื่องจากอุณหภูมิของ BMS Board เอง (ไม่ใช่เซลล์) สูงเกิน",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A5C"},
+     {t:"ดู BMS Board Temp",s:"Live Data → <code>BMS Controller Temperature</code>"},
+     {t:"ตรวจระบายความร้อน",s:"ตรวจว่ามีสิ่งกีดขวาง Air Flow ใน Battery Box"},
+     {t:"ดู Coolant Flow",s:"Live Data → <code>Coolant Flow Rate</code> — ต้องมีค่า"},
+     {t:"Ambient Check",s:"บันทึกอุณหภูมิโดยรอบ — ทดสอบซ้ำในที่ร่มเย็น"},
+     {t:"Clear & Retest",s:"Clear → ขับทดสอบ → Monitor"}
+   ],
+   expected:"BMS Board Temp: < 60°C",
+   causes:["ระบายความร้อนไม่ดี","อุณหภูมิสภาพแวดล้อมสูง","Coolant Flow ไม่เพียงพอ"],
+   fixes:["ตรวจ Cooling Fan/Pump ใน Battery Enclosure","ล้าง Coolant Filter","ตรวจ Coolant Level"],
+   danger:""},
+
+  {id:21,code:"P0AD0",cat:"bms",sev:"med",
+   title:"BMS Wake-up Failure",
+   desc:"BMS ไม่ตื่นเมื่อ Wake Signal มาจาก CAN Bus หรือ Ignition",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"ตรวจ Ignition Signal",s:"ตรวจว่า IG+ ถึง BMS → Live Data → <code>Ignition Status</code>"},
+     {t:"ตรวจ KL15 Line",s:"วัด KL15 Signal ที่ขั้ว BMS Connector"},
+     {t:"CAN Wake Test",s:"ตรวจ CAN Bus Wake Signal (Remote Wake)"},
+     {t:"Check 12V Supply",s:"ดูแรงดัน 12V ที่ BMS — ต้องมีก่อน Wakeup"},
+     {t:"Sleep/Wake Cycle",s:"Special Functions → <strong>BMS Sleep/Wake Test</strong>"},
+     {t:"Check Firmware",s:"ตรวจ BMS Firmware Version — อาจมี Bug"}
+   ],
+   expected:"BMS Wake ภายใน 1 วินาทีหลัง Ignition ON",
+   causes:["KL15 ไม่ถึง BMS","12V สาย Fuse ขาด","BMS Firmware Bug"],
+   fixes:["ตรวจ/เปลี่ยน Fuse KL15","อัพเดต Firmware","เปลี่ยน BMS หากฮาร์ดแวร์เสีย"],
+   danger:""},
+
+  {id:22,code:"P0A4A",cat:"bms",sev:"low",
+   title:"State of Power (SOP) Estimation Error",
+   desc:"BMS คำนวณ Available Power ผิดพลาด — รถจำกัดกำลังเกินความจำเป็น",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A4A"},
+     {t:"ดู SOP Value",s:"Live Data → <code>Available Power (kW)</code>"},
+     {t:"เปรียบกับ SOC",s:"ดู SOC + Temperature → SOP ควรสูงขณะ SOC 50-80% อุณหภูมิปกติ"},
+     {t:"Calibrate Model",s:"Special Functions → <strong>Power Model Recalibration</strong>"},
+     {t:"Drive Test",s:"ขับทดสอบ — ดู Power Availability"},
+     {t:"Log Analysis",s:"Export Data Log → วิเคราะห์ SOP vs Conditions"}
+   ],
+   expected:"SOP: > 80kW ที่ SOC 50% อุณหภูมิ 25°C",
+   causes:["BMS Model ล้าสมัย","Firmware Bug","Parameter ผิดหลัง BMS เปลี่ยน"],
+   fixes:["Firmware Update","Recalibrate Power Model","ตั้งค่า Parameter ใหม่"],
+   danger:""},
+
+  // === THERMAL (23-32) ===
+  {id:23,code:"P0A78",cat:"thermal",sev:"high",
+   title:"Battery Over-temperature — Cell Level",
+   desc:"เซลล์แบตเตอรีมีอุณหภูมิสูงเกิน 55°C — ระบบลดกำลังและแจ้งเตือน",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"BMS → P0A78"},
+     {t:"ดู Cell Temperature",s:"Live Data → <code>Cell Temp Max</code> + <code>Min</code> + <code>Avg</code>"},
+     {t:"ดู Coolant Temp",s:"Live Data → <code>Battery Inlet Coolant Temp</code>"},
+     {t:"ตรวจ Thermal System",s:"Actuate Cooling Pump → ดู Flow Rate ขึ้น"},
+     {t:"ตรวจ Chiller",s:"A/C → Battery Chiller → ดู Coolant Temp ลด"},
+     {t:"หยุดใช้งาน",s:"จอดรถในที่ร่ม → Monitor Temp ลดลงสู่ปกติ"}
+   ],
+   expected:"Cell Temp: 15–45°C (ปกติ) | Max: < 55°C",
+   causes:["Fast Charge ต่อเนื่องในอากาศร้อน","Coolant Pump เสีย","Coolant ต่ำ","Chiller ไม่ทำงาน"],
+   fixes:["เติม/เปลี่ยน Battery Coolant","ตรวจ Coolant Pump","ตรวจ Chiller System","หลีกเลี่ยง Fast Charge ซ้ำในอากาศร้อน"],
+   danger:"ห้าม Fast Charge จนกว่าระบบ Cooling จะทำงานปกติ"},
+
+  {id:24,code:"P0A79",cat:"thermal",sev:"med",
+   title:"Battery Under-temperature — Cold Climate",
+   desc:"อุณหภูมิแบตเตอรีต่ำเกินไปจนส่งผลต่อประสิทธิภาพและการชาร์จ",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A79"},
+     {t:"ดู Cell Temperature",s:"Live Data → <code>Cell Temp Min</code> — ต่ำกว่า 5°C คือผิดปกติ"},
+     {t:"ดู Heater Status",s:"Live Data → <code>Battery Heater Active</code>"},
+     {t:"Actuate Heater",s:"Special Functions → <strong>Battery Heater Activation</strong>"},
+     {t:"ดู Heater Current",s:"ดู Heater Power Consumption ใน Live Data"},
+     {t:"Pre-condition",s:"ใช้ Pre-conditioning ผ่าน App ก่อนใช้งานในอากาศหนาว"}
+   ],
+   expected:"Cell Temp ขณะ Heating > 10°C",
+   causes:["Battery Heater เสีย","อุณหภูมิสภาพแวดล้อมต่ำกว่า 0°C","Pre-conditioning ไม่ทำงาน"],
+   fixes:["ตรวจ Heater Element + Relay","ตรวจ Heater Power Circuit","แนะนำ Pre-condition ก่อนใช้"],
+   danger:""},
+
+  {id:25,code:"P0A7A",cat:"thermal",sev:"high",
+   title:"Cell Temperature Spread เกินเกณฑ์",
+   desc:"ความต่างของอุณหภูมิระหว่างเซลล์ร้อนสุดกับเย็นสุดเกิน 10°C",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A7A"},
+     {t:"ดู Temp All Zones",s:"Live Data → <code>Zone Temperature 1-8</code>"},
+     {t:"คำนวณ Spread",s:"Max Temp - Min Temp — เกิน 10°C = ผิดปกติ"},
+     {t:"ตรวจ Coolant Flow",s:"ดู Flow Rate ใน Live Data — ต้องสม่ำเสมอทุก Zone"},
+     {t:"Actuate Pump",s:"Special Functions → Force Coolant Pump → ดู Spread ลด"},
+     {t:"ตรวจ Coolant Path",s:"ตรวจสาย Coolant หักงอ / Air Lock"}
+   ],
+   expected:"Temperature Spread: < 5°C",
+   causes:["Air Lock ใน Cooling Circuit","Coolant Path อุดตัน","Thermal Pad หลุด/เสื่อม"],
+   fixes:["Bleed Air ออกจาก Cooling System","ตรวจ/เปลี่ยน Thermal Pad","ตรวจ Coolant Path"],
+   danger:""},
+
+  {id:26,code:"P0A76",cat:"thermal",sev:"med",
+   title:"Battery Cooling Fan Fault",
+   desc:"พัดลมระบายความร้อนแบตเตอรีไม่ทำงานตาม Command",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A76"},
+     {t:"Actuate Fan",s:"Special Functions → <strong>Battery Cooling Fan Test</strong>"},
+     {t:"ดู Fan Speed",s:"Live Data → <code>Battery Fan Speed (RPM)</code>"},
+     {t:"ตรวจ Fan Connector",s:"ตรวจ Connector พัดลม — สนิท ไม่มีรอยไหม้"},
+     {t:"วัดแรงดัน",s:"วัด Supply Voltage ที่ Fan ขณะ Actuate"},
+     {t:"ตัดสินใจ",s:"Voltage OK แต่ Fan ไม่หมุน → เปลี่ยน Fan"}
+   ],
+   expected:"Fan Speed: ขึ้นตาม Temperature Map (0–3000 RPM)",
+   causes:["Fan Motor เสีย","Connector หลวม/ออกซิไดซ์","Driver Circuit เสีย"],
+   fixes:["เปลี่ยน Cooling Fan","ซ่อม Connector","ตรวจ BMS Driver"],
+   danger:""},
+
+  {id:27,code:"P0A77",cat:"thermal",sev:"med",
+   title:"Battery Coolant Pump Fault",
+   desc:"ปั๊มน้ำหล่อเย็นแบตเตอรีไม่ทำงาน หรือ Flow Rate ต่ำกว่า Spec",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A77"},
+     {t:"Actuate Pump",s:"Special Functions → <strong>Battery Coolant Pump Activation</strong>"},
+     {t:"ดู Flow Rate",s:"Live Data → <code>Coolant Flow Rate (L/min)</code>"},
+     {t:"ตรวจ Coolant Level",s:"เปิดฝากระโปรง → ตรวจ Reservoir Level"},
+     {t:"ตรวจ Pump Physically",s:"สัมผัส/ฟังเสียงปั๊ม ขณะ Actuate"},
+     {t:"ตรวจ Filter",s:"ตรวจ Coolant Filter — อาจอุดตัน"}
+   ],
+   expected:"Flow Rate: > 8 L/min",
+   causes:["Pump เสีย","Coolant ต่ำ/หมด","Filter อุดตัน","Air Lock"],
+   fixes:["เปลี่ยน Pump","เติม Coolant","เปลี่ยน Filter","Bleed System"],
+   danger:""},
+
+  {id:28,code:"P0A6B",cat:"thermal",sev:"med",
+   title:"Battery Heater Circuit Open",
+   desc:"วงจรฮีตเตอร์แบตเตอรีขาด — ใช้งานในอากาศหนาวไม่ได้",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A6B"},
+     {t:"Actuate Heater",s:"Special Functions → Battery Heater ON"},
+     {t:"ดู Heater Current",s:"Live Data → <code>Heater Current Draw</code> — ต้องมีกระแส"},
+     {t:"ตรวจ Relay Heater",s:"ฟังเสียง Relay คลิก ขณะ Actuate"},
+     {t:"วัดแรงดัน",s:"วัดแรงดัน HV ที่ Heater Element"},
+     {t:"ตรวจ Heater",s:"ถ้าแรงดัน OK แต่ไม่มีกระแส → Heater ขาด"}
+   ],
+   expected:"Heater Current: 5–15A (HV Heater)",
+   causes:["Heater Element ขาด","HV Relay เสีย","Fuse HV Heater ขาด"],
+   fixes:["เปลี่ยน Heater Element","เปลี่ยน Relay","เปลี่ยน Fuse HV"],
+   danger:"ระวัง HV ที่ Heater Element — ใส่ PPE ก่อนตรวจ"},
+
+  {id:29,code:"P0A6C",cat:"thermal",sev:"low",
+   title:"Coolant Temperature Sensor — Range Error",
+   desc:"เซ็นเซอร์อุณหภูมิน้ำหล่อเย็นให้ค่านอกช่วงสมเหตุสมผล",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A6C"},
+     {t:"ดู Coolant Temp",s:"Live Data → <code>Battery Coolant Temp</code>"},
+     {t:"เปรียบกับ Cell Temp",s:"เปรียบ Coolant Temp กับ Cell Avg Temp — ต้องใกล้กัน"},
+     {t:"ตรวจ Sensor Connector",s:"ตรวจ Coolant Temp Sensor Connector"},
+     {t:"วัด Resistance",s:"ปลด Sensor → วัด Resistance เทียบ Table"},
+     {t:"เปลี่ยน Sensor",s:"เปลี่ยน → Clear → Verify"}
+   ],
+   expected:"Coolant Temp ≈ Cell Avg Temp ± 5°C",
+   causes:["Sensor เสีย","สาย/Connector ขาด","Water Ingress ใน Connector"],
+   fixes:["เปลี่ยน Coolant Temp Sensor","ซีล Connector"],
+   danger:""},
+
+  {id:30,code:"P0A6D",cat:"thermal",sev:"med",
+   title:"Chiller (Battery Thermal) Fault",
+   desc:"Chiller สำหรับระบายความร้อนแบตเตอรีผ่าน A/C ไม่ทำงาน",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A6D"},
+     {t:"ดู Chiller Status",s:"Live Data → <code>Battery Chiller Status</code>"},
+     {t:"Actuate Chiller",s:"Special Functions → Battery Chiller Activation"},
+     {t:"ตรวจ A/C System",s:"ตรวจ A/C Compressor ทำงาน — Refrigerant Pressure"},
+     {t:"ตรวจ TXV Chiller",s:"ตรวจ Thermal Expansion Valve ของ Chiller Circuit"},
+     {t:"ตัดสินใจ",s:"A/C OK แต่ Chiller ไม่เย็น → ตรวจ Valve/Loop Chiller"}
+   ],
+   expected:"Coolant Temp ลด ≥ 3°C/min ขณะ Chiller Active",
+   causes:["A/C ฟรีออนต่ำ","TXV เสีย","Chiller Heat Exchanger อุดตัน"],
+   fixes:["เติม Refrigerant","เปลี่ยน TXV","ล้าง Heat Exchanger"],
+   danger:""},
+
+  {id:31,code:"P0A6E",cat:"thermal",sev:"low",
+   title:"Battery Ambient Temperature Sensor Error",
+   desc:"เซ็นเซอร์วัดอุณหภูมิรอบนอก Battery Box ให้ค่าผิดปกติ",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A6E"},
+     {t:"ดู Ambient Temp",s:"Live Data → <code>Battery Ambient Temp</code>"},
+     {t:"เปรียบ",s:"เปรียบกับ Cabin Temp + Outside Temp — ต้องสมเหตุสมผล"},
+     {t:"ตรวจ Sensor",s:"ตรวจ Connector Ambient Temp Sensor"},
+     {t:"เปลี่ยนและทดสอบ",s:"เปลี่ยน Sensor → Clear Codes → ทดสอบ"},
+     {t:"ดู BMS Control",s:"ดูว่า BMS ปรับ Thermal Strategy ถูกต้องหลังซ่อม"}
+   ],
+   expected:"Ambient Temp: สอดคล้องกับ Outside Temp",
+   causes:["Sensor เสีย","ตำแหน่ง Sensor ผิด (ถูก Heat Source)"],
+   fixes:["เปลี่ยน Sensor","ตรวจตำแหน่งติดตั้ง"],
+   danger:""},
+
+  {id:32,code:"P0A70",cat:"thermal",sev:"high",
+   title:"Thermal Runaway Warning",
+   desc:"BMS ตรวจพบสัญญาณเตือน Thermal Runaway ในระยะแรก — อุณหภูมิสูงผิดปกติมาก",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"อ่าน DTC ทันที",s:"BMS → Read ALL Codes"},
+     {t:"ดู Temperature",s:"Live Data → Cell Temp Max — ถ้าเกิน 70°C ให้หยุดใช้งานทันที"},
+     {t:"ตรวจ Smoke/Odor",s:"ดูว่ามีควัน กลิ่น หรือของเหลวไหลออกจากแบตเตอรีหรือไม่"},
+     {t:"Evacuate",s:"หากมีสัญญาณผิดปกติ → นำรถออกห่างสิ่งก่อสร้าง โทรแจ้งทีมช่าง"},
+     {t:"ตรวจระยะห่าง",s:"หลังรถเย็น → ตรวจ Cell Temp Spread และ Gas Sensor (ถ้ามี)"},
+     {t:"อย่า Reset",s:"ห้าม Clear DTC โดยไม่ตรวจสอบสาเหตุ"}
+   ],
+   expected:"Cell Temp: < 60°C | Temperature Spread: < 10°C",
+   causes:["Internal Short Circuit","Overcharge Severe","Physical Damage จากอุบัติเหตุ","ระบบ Cooling ล้มเหลวสมบูรณ์"],
+   fixes:["แจ้ง Deepal Service Center ทันที","ห้ามชาร์จหรือขับรถ","ส่งตรวจในศูนย์"],
+   danger:"🚨 EMERGENCY — Thermal Runaway เสี่ยงไฟไหม้รุนแรง ปฏิบัติตาม Emergency Protocol ทันที"},
+
+  // === CHARGING (33-42) ===
+  {id:33,code:"P0CEA",cat:"charge",sev:"high",
+   title:"DC Fast Charge Communication Fault",
+   desc:"รถไม่สามารถสื่อสารกับหัวชาร์จ DC ได้ — ชาร์จ DC ไม่ติด",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"Charging System → Read Codes → P0CEA"},
+     {t:"ดู CCS/CHAdeMO Status",s:"Live Data → <code>DC Charger Communication Status</code>"},
+     {t:"ตรวจ Inlet",s:"ตรวจ DC Charge Port — Pin งอ/สกปรก"},
+     {t:"ทดสอบ Charger อื่น",s:"ลอง Charger อื่น — ถ้าชาร์จได้ หัวชาร์จเดิมผิดปกติ"},
+     {t:"ดู PLC Communication",s:"Live Data → <code>PLC Modem Status</code>"},
+     {t:"ตรวจ On-board Module",s:"ตรวจ DC Charge Module Connector"}
+   ],
+   expected:"DC Communication: ACTIVE | PLC: OK",
+   causes:["Charge Port Pin ผิดปกติ","PLC Modem เสีย","Firmware รถ/หัวชาร์จ Incompatible"],
+   fixes:["ทำความสะอาด Pin","เปลี่ยน Charge Port","อัพเดต Firmware","เปลี่ยน PLC Module"],
+   danger:""},
+
+  {id:34,code:"P0CE0",cat:"charge",sev:"med",
+   title:"AC On-board Charger Fault",
+   desc:"OBC ตรวจพบความผิดปกติภายใน — AC Charging หยุดกลางคัน",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"OBC → Read Codes → P0CE0"},
+     {t:"ดู OBC Status",s:"Live Data → <code>OBC Internal Status</code>"},
+     {t:"ตรวจ Input Voltage",s:"Live Data → <code>AC Input Voltage</code> — ต้องอยู่ 200–240V"},
+     {t:"ดู OBC Output",s:"Live Data → <code>OBC Output Voltage & Current</code>"},
+     {t:"ตรวจ OBC Temp",s:"Live Data → <code>OBC Temperature</code> — เกิน 80°C ถือว่าผิดปกติ"},
+     {t:"Reboot OBC",s:"Power Cycle → ลองชาร์จใหม่"}
+   ],
+   expected:"OBC Output: 350–420V | Current ตาม Set Point",
+   causes:["แรงดัน AC ผิดปกติ (สูง/ต่ำ)","OBC ร้อนเกิน","OBC Component เสีย"],
+   fixes:["ตรวจ AC Grid Voltage","ตรวจ OBC Cooling","เปลี่ยน OBC"],
+   danger:""},
+
+  {id:35,code:"P0CE5",cat:"charge",sev:"med",
+   title:"Charge Inlet Temperature High",
+   desc:"อุณหภูมิที่ขั้ว Charge Inlet สูงเกินขณะชาร์จ DC",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0CE5"},
+     {t:"ดู Inlet Temp",s:"Live Data → <code>Charge Inlet Temperature</code>"},
+     {t:"ตรวจ Pin Contact",s:"ตรวจ Pin ทั้งหมดใน DC Inlet — ต้องสะอาด ไม่ออกซิไดซ์"},
+     {t:"ตรวจ Contactor Inlet",s:"ตรวจ Contactor ที่ Inlet ด้านใน"},
+     {t:"Liquid Cooling Inlet",s:"ดูว่า Liquid Cooled Inlet มี Coolant ไหลหรือไม่"},
+     {t:"ทดสอบ Fast Charge",s:"ชาร์จ DC 50kW → Monitor Temp"}
+   ],
+   expected:"Inlet Temp: < 60°C ขณะ Fast Charge",
+   causes:["Pin สกปรก/Corroded — Resistance สูง","Cooling Circuit Inlet ไม่ทำงาน","กระแสสูงเกิน Rating"],
+   fixes:["ทำความสะอาด / เปลี่ยน Inlet","ตรวจ Inlet Coolant Circuit"],
+   danger:""},
+
+  {id:36,code:"P0CE1",cat:"charge",sev:"med",
+   title:"Charging Timeout — Charge Not Complete",
+   desc:"การชาร์จหมดเวลาโดยไม่ถึง Target SOC",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"Charging → P0CE1"},
+     {t:"ดู Charge Log",s:"Special Functions → <strong>Charge History Log</strong>"},
+     {t:"ดู Charge Power",s:"Live Data → <code>Charge Power (kW)</code> — ตก/ผันผวนหรือไม่"},
+     {t:"ตรวจ Charger",s:"ตรวจ Charger Cable + Outlet"},
+     {t:"ตรวจ OBC Output",s:"ดู OBC Current ลดลงมาก่อน Timeout หรือไม่"},
+     {t:"ทดสอบ Charger อื่น",s:"ลอง Charger ต่างจุด"}
+   ],
+   expected:"Charge Rate ไม่ลดลงกะทันหัน",
+   causes:["แรงดัน Grid ตก","OBC Throttle เพราะร้อน","BMS ลด Charge Rate (Aging)"],
+   fixes:["ตรวจ Grid Voltage","แก้ OBC Cooling","ใช้ Charger ที่สถานีอื่น"],
+   danger:""},
+
+  {id:37,code:"P0CF0",cat:"charge",sev:"low",
+   title:"Charge Limit Setting ผิดปกติ",
+   desc:"ค่า SOC Charge Limit ถูกตั้งผิด หรืออ่านจาก NVM ผิดพลาด",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0CF0"},
+     {t:"ดู Charge Limit",s:"Live Data → <code>Charge SOC Upper Limit</code>"},
+     {t:"ตั้งค่าใหม่",s:"Special Functions → <strong>Charge Limit Setting</strong> → ตั้งเป็น 80% หรือ 100%"},
+     {t:"Clear Codes",s:"Clear → ทดสอบชาร์จ"},
+     {t:"ตรวจ App Setting",s:"ตรวจว่า User App ตั้ง Limit ผ่าน Cloud หรือไม่"},
+     {t:"Verify",s:"ชาร์จจน Target → ตรวจว่าหยุดที่ค่าที่ตั้ง"}
+   ],
+   expected:"Charge ต้องหยุดที่ Limit ที่ตั้ง ±2%",
+   causes:["User App ตั้งค่า","NVM Corruption","Firmware Bug"],
+   fixes:["ตั้งค่า Limit ใหม่","Reset NVM","Firmware Update"],
+   danger:""},
+
+  {id:38,code:"P0CE8",cat:"charge",sev:"med",
+   title:"Pilot Signal Error — AC Charging",
+   desc:"สัญญาณ CP (Control Pilot) จาก EVSE ผิดปกติ — รถไม่เริ่ม AC Charge",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"Charging → P0CE8"},
+     {t:"ดู CP Signal",s:"Live Data → <code>CP Signal Voltage</code> + <code>Duty Cycle</code>"},
+     {t:"ตรวจ Charge Cable",s:"ตรวจ Cable Type 2 — ไม่ชำรุด ไม่หักงอ"},
+     {t:"ลอง Cable อื่น",s:"ลอง Cable ต่างเส้น"},
+     {t:"ตรวจ PP Resistor",s:"ตรวจ Proximity Pilot Resistor ใน Plug"},
+     {t:"ตรวจ Inlet",s:"ตรวจ CP Pin ใน Charge Inlet"}
+   ],
+   expected:"CP Duty Cycle: 10–96% | Voltage: ±12V",
+   causes:["Cable ชำรุด","PP Resistor เสีย","Inlet Pin ผิดปกติ"],
+   fixes:["เปลี่ยน Cable","เปลี่ยน PP Resistor","เปลี่ยน Inlet"],
+   danger:""},
+
+  {id:39,code:"P0CE3",cat:"charge",sev:"med",
+   title:"V2L (Vehicle to Load) Overcurrent",
+   desc:"การใช้ฟีเจอร์ V2L จ่ายกระแสเกิน Rating ทำให้ระบบตัดการทำงาน",
+   vehicle:"S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"Charging → P0CE3"},
+     {t:"ดู V2L Output",s:"Live Data → <code>V2L Output Current</code>"},
+     {t:"ตรวจ Load ที่ต่อ",s:"รวม Watt ของอุปกรณ์ที่ต่อ — ต้องไม่เกิน 3.3kW (S07)"},
+     {t:"Reset V2L",s:"ถอดปลั๊กโหลด → Power Cycle → V2L ใหม่"},
+     {t:"ดู V2L Protection",s:"Live Data → V2L OCP Active"},
+     {t:"Clear & Test",s:"Clear → ลอง Load น้อยกว่า 80% Rating"}
+   ],
+   expected:"V2L Current: < 14A (S07 @ 230V)",
+   causes:["ต่อโหลดเกิน Rating","โหลด Inrush สูง (Motor Startup)"],
+   fixes:["ลด Load","ลองต่อทีละน้อย","ตรวจ V2L Module"],
+   danger:""},
+
+  {id:40,code:"P0CE6",cat:"charge",sev:"low",
+   title:"Charge Schedule ไม่ทำงาน",
+   desc:"ระบบ Scheduled Charging ไม่เริ่มตามเวลาที่ตั้ง",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0CE6"},
+     {t:"ตรวจ Schedule Setting",s:"Special Functions → <strong>Charge Schedule Check</strong>"},
+     {t:"ดู RTC",s:"ดู <code>Real Time Clock</code> — เวลาถูกต้องหรือไม่"},
+     {t:"Calibrate RTC",s:"Special Functions → Set RTC"},
+     {t:"ตรวจ Wake-up Circuit",s:"ดู Wake Source สำหรับ Scheduled Charge"},
+     {t:"Clear & Reset Schedule",s:"ตั้ง Schedule ใหม่ผ่าน App + XTOOL"}
+   ],
+   expected:"Charge เริ่มภายใน 1 นาทีจากเวลาที่ตั้ง",
+   causes:["RTC ผิด","Firmware Bug","Network Time Sync ล้มเหลว"],
+   fixes:["Calibrate RTC","Firmware Update","ตรวจ 4G/WiFi Module"],
+   danger:""},
+
+  {id:41,code:"P0CE9",cat:"charge",sev:"med",
+   title:"OBC Grid Sync Fault",
+   desc:"OBC ไม่สามารถ Sync กับความถี่ Grid ได้ — ไม่ยอม Charge",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"OBC → P0CE9"},
+     {t:"ดู AC Frequency",s:"Live Data → <code>AC Grid Frequency</code> — ต้องอยู่ 49–51 Hz"},
+     {t:"ดู AC Voltage",s:"ดู AC Input Voltage"},
+     {t:"ลอง Outlet อื่น",s:"ลอง Outlet คนละจุด / คนละ Phase"},
+     {t:"ตรวจ EMI Filter",s:"ตรวจ EMI Filter ใน OBC — อาจเสีย"},
+     {t:"ตัดสินใจ",s:"Grid ปกติ + Fault ยังอยู่ → OBC เสีย"}
+   ],
+   expected:"AC Frequency: 50 Hz ±1 Hz | Voltage: 220V ±10%",
+   causes:["Grid ไม่เสถียร","Generator ความถี่ผิด","OBC PLL เสีย"],
+   fixes:["ใช้ Grid ปกติ","ไม่แนะนำชาร์จจาก Generator เก่า","เปลี่ยน OBC"],
+   danger:""},
+
+  {id:42,code:"P0CEF",cat:"charge",sev:"high",
+   title:"HV Pre-charge Fail — Charge Mode",
+   desc:"วงจร Pre-charge ล้มเหลวขณะเตรียมชาร์จ — Charge ไม่เริ่ม",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"Charging + BMS → P0CEF + P0A94"},
+     {t:"Power ON Sequence",s:"Monitor Voltage ขณะ Insert Plug → ดู Pre-charge Voltage"},
+     {t:"Actuate Pre-charge",s:"Special Functions → Pre-charge Test"},
+     {t:"ตรวจ Pre-charge R",s:"ตรวจ Resistance Pre-charge Resistor (50–100Ω)"},
+     {t:"ตรวจ OBC Input Cap",s:"ดู Capacitor ที่ Input OBC — Short หรือไม่"},
+     {t:"ตัดสินใจ",s:"R OK + Cap OK → OBC เสีย"}
+   ],
+   expected:"Pre-charge สำเร็จ ≥ 95% ใน 3 วินาที",
+   causes:["Pre-charge R ขาด","OBC Cap Short","Relay เสีย"],
+   fixes:["เปลี่ยน R","เปลี่ยน OBC","เปลี่ยน Relay"],
+   danger:""},
+
+  // === CELL BALANCE (43-48) ===
+  {id:43,code:"P0A9E",cat:"balance",sev:"med",
+   title:"Cell Balancing Circuit Fault — Module 3",
+   desc:"วงจร Balance ใน Module 3 ผิดปกติ — ไม่สามารถ Balance เซลล์ได้",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A9E"},
+     {t:"ดู Cell Voltage Module 3",s:"Live Data → Module 3 Cell Group Voltages"},
+     {t:"Force Balance",s:"Special Functions → Force Balancing Module 3"},
+     {t:"ดูผลลัพธ์",s:"Monitor Spread ลดลงหรือไม่ใน 30 นาที"},
+     {t:"ตรวจ BMS Slave 3",s:"ตรวจ Connector BMS Slave Board Module 3"},
+     {t:"ตัดสินใจ",s:"Force Balance ไม่ลด → BMS Slave Board Module 3 เสีย"}
+   ],
+   expected:"Cell Spread Module 3: < 50mV หลัง Balance",
+   causes:["BMS Slave Balance Resistor เสีย","FET Balance Switch เสีย","Cell ไม่สม่ำเสมอมาก"],
+   fixes:["เปลี่ยน BMS Slave Board Module 3","เปลี่ยน Module ถ้า Spread > 500mV"],
+   danger:""},
+
+  {id:44,code:"P0A9F",cat:"balance",sev:"low",
+   title:"High Cell Imbalance — Warning Level",
+   desc:"ความต่างแรงดันเซลล์เกิน 100mV แต่ยังไม่ถึง Fault Level",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A9F"},
+     {t:"ดู Cell Voltage All",s:"Live Data → Cell Voltage 1-N → หาค่า Max/Min"},
+     {t:"Active Balancing",s:"Special Functions → <strong>Active Cell Balancing</strong>"},
+     {t:"รอ Balance",s:"ปล่อย Balance ทำงาน 1-2 ชม. ขณะรถจอด ON"},
+     {t:"ตรวจซ้ำ",s:"วัด Spread ซ้ำ — ต้องลดลง"},
+     {t:"ประเมิน",s:"ถ้า Spread ลดแต่กลับมาเร็ว → เซลล์ Self-discharge สูง"}
+   ],
+   expected:"Cell Spread: < 50mV",
+   causes:["Self-discharge ต่างกัน","วัฏจักรชาร์จไม่สม่ำเสมอ","เซลล์บางเซลล์เสื่อมเร็ว"],
+   fixes:["Active Balance","Full Charge Calibration","ติดตาม Spread ทุก 3 เดือน"],
+   danger:""},
+
+  {id:45,code:"P0AA0",cat:"balance",sev:"med",
+   title:"Passive Balancing Overheat",
+   desc:"วงจร Passive Balance ทำงานนานเกินและร้อนเกิน Limit",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0AA0"},
+     {t:"ดู Balance Resistor Temp",s:"Live Data → <code>Balance Resistor Temperature</code>"},
+     {t:"หยุด Balance ชั่วคราว",s:"Special Functions → Pause Balancing"},
+     {t:"ตรวจ Spread",s:"ถ้า Spread ใหญ่มาก Passive Balance ต้องทำงานนาน"},
+     {t:"ชาร์จ + Balance",s:"ชาร์จ AC พร้อม Balance — ประหยัดเวลา"},
+     {t:"ประเมิน Active Balance",s:"พิจารณาใช้ Active Balancing แทน"}
+   ],
+   expected:"Balance Resistor Temp: < 70°C",
+   causes:["Cell Spread ใหญ่มาก","Balance Resistor ทำงานต่อเนื่องนาน","Ambient Temp สูง"],
+   fixes:["Active Balance","ตรวจระบายความร้อน BMS Board"],
+   danger:""},
+
+  {id:46,code:"P0AA1",cat:"balance",sev:"med",
+   title:"Battery Module Voltage Mismatch",
+   desc:"แรงดันระหว่าง Module ต่างกันมากเกิน — อาจเกิดจาก Module หนึ่งเสีย",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0AA1"},
+     {t:"ดู Module Voltage",s:"Live Data → Voltage ทุก Module"},
+     {t:"ระบุ Module ผิดปกติ",s:"หา Module ที่ต่างจากค่าเฉลี่ยมากที่สุด"},
+     {t:"Force Balance",s:"Special Functions → Force Module Balance"},
+     {t:"ตรวจ Module",s:"ตรวจ Connector Module ที่ผิดปกติ"},
+     {t:"ตัดสินใจ",s:"ถ้า Voltage ต่าง > 2V → Module ผิดปกติ ต้องตรวจเพิ่ม"}
+   ],
+   expected:"Module Voltage ต่าง < 500mV",
+   causes:["Module เสีย","BMS Sensing ผิด","Connector Module ออกซิไดซ์"],
+   fixes:["Force Balance","เปลี่ยน Module","ตรวจ Connector"],
+   danger:""},
+
+  {id:47,code:"P0AA2",cat:"balance",sev:"low",
+   title:"SOC Convergence After Balance Failed",
+   desc:"หลัง Balance แล้ว SOC ยังไม่ Converge ตาม Expected",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Balance + Full Charge",s:"ชาร์จ 100% + ปล่อย Balance ทำงานจน Complete"},
+     {t:"SOC Calibration",s:"Special Functions → SOC Calibration"},
+     {t:"Capacity Learning",s:"Special Functions → Capacity Learning Reset"},
+     {t:"ชาร์จ-คาย 2 รอบ",s:"ทำรอบ Full Charge / Deep Discharge 2 รอบ"},
+     {t:"ดู SOC Accuracy",s:"เปรียบ SOC กับ Voltage Map"},
+     {t:"ประเมิน",s:"ถ้า SOC ยังแม่นยำ → OK | ยังผิด → ตรวจ Cell Sensor"}
+   ],
+   expected:"SOC Error < ±3% หลัง Calibration",
+   causes:["แบตเสื่อม","Cell Spread ใหญ่","Current Sensor ผิด"],
+   fixes:["Balance + Calibrate","เปลี่ยน Cell Sensor"],
+   danger:""},
+
+  {id:48,code:"P0AA5",cat:"balance",sev:"low",
+   title:"Balance Time Exceeded — Schedule",
+   desc:"ระบบคาดว่า Balance จะไม่เสร็จภายในเวลา Scheduled Charging",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0AA5"},
+     {t:"ดู Balance ETA",s:"Live Data → <code>Balance Estimated Time</code>"},
+     {t:"ดู Cell Spread",s:"ดู Current Spread → ยิ่ง Spread มาก ยิ่งใช้เวลา"},
+     {t:"ยืด Charge Time",s:"ปรับ Charge Schedule ให้นานขึ้น"},
+     {t:"ตรวจ Balance Speed",s:"ดู Balance Current — ปกติ 50–200mA"},
+     {t:"Clear & Monitor",s:"ตรวจ Spread หลัง Balance ครบ"}
+   ],
+   expected:"Balance เสร็จก่อน Departure Time",
+   causes:["Cell Spread ใหญ่เกิน","Charge Time น้อยเกิน","Ambient Temp ต่ำ (Balance ช้า)"],
+   fixes:["ชาร์จนานขึ้น","Force Balance ก่อน Departure"],
+   danger:""},
+
+  // === SENSOR (49-54) ===
+  {id:49,code:"P0A1A",cat:"sensor",sev:"med",
+   title:"Cell Voltage Sensor — Open Circuit",
+   desc:"เซ็นเซอร์วัดแรงดันเซลล์กลุ่มใดกลุ่มหนึ่งขาดวงจร",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A1A"},
+     {t:"ดู Sensor Fault",s:"Live Data → <code>Cell Voltage Sensor Status</code> — ระบุ Group ที่ Fault"},
+     {t:"ตรวจ Wire Harness",s:"ตรวจ Voltage Sensing Wire ของ Group นั้น — ขาด/หลวม"},
+     {t:"ตรวจ Connector",s:"ตรวจ Sensing Connector บน BMS Slave Board"},
+     {t:"ตรวจ Slave Board",s:"ดู Slave Board — Pin Connector ไม่โค้ง/เสีย"},
+     {t:"ตัดสินใจ",s:"Wire OK + Connector OK → BMS Slave Board เสีย"}
+   ],
+   expected:"All Cell Voltage Sensors: VALID",
+   causes:["Sensing Wire ขาด","Connector หลวม","BMS Slave ADC เสีย"],
+   fixes:["ซ่อม/เปลี่ยน Wire","ยืนยัน Connector","เปลี่ยน BMS Slave Board"],
+   danger:""},
+
+  {id:50,code:"P0A1B",cat:"sensor",sev:"med",
+   title:"Cell Temperature Sensor — Short to Ground",
+   desc:"เซ็นเซอร์อุณหภูมิเซลล์ Short ลง Ground — อ่านค่าต่ำมาก/ค่าผิด",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A1B"},
+     {t:"ดู Cell Temp",s:"Live Data → Cell Temp ทุกกลุ่ม — หาค่าที่ผิดปกติ"},
+     {t:"ตรวจ NTC Sensor",s:"ปลด Connector → วัด Resistance NTC (ปกติ 10kΩ ที่ 25°C)"},
+     {t:"ตรวจ Wire",s:"ตรวจ Short ใน Wire ต่อ Temperature Sensor"},
+     {t:"เปลี่ยน Sensor",s:"เปลี่ยน NTC Sensor → Clear → ตรวจซ้ำ"},
+     {t:"Verify",s:"ดู Cell Temp กลับมาสมเหตุสมผล"}
+   ],
+   expected:"NTC Resistance: 10kΩ @ 25°C | ไม่มี Short",
+   causes:["NTC Wire ถูก Pinch","Moisture Ingress","NTC เสีย"],
+   fixes:["เปลี่ยน NTC Sensor","ซ่อม Wire","ซีล Water Ingress Point"],
+   danger:""},
+
+  {id:51,code:"P0A3C",cat:"sensor",sev:"med",
+   title:"Hall Effect Current Sensor — Signal Noise",
+   desc:"สัญญาณ Hall Sensor มี Noise มาก — SOC คำนวณสั่น",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"P0A3C"},
+     {t:"ดู Current Signal",s:"Live Data → <code>Pack Current</code> — ดูความสั่น"},
+     {t:"ตรวจ EMI",s:"ตรวจว่ามีสาย HV ใกล้ Sensor มากเกิน"},
+     {t:"ตรวจ Shield",s:"ตรวจ Shield ของ Sensor Wire — ต้อง Ground"},
+     {t:"Calibrate Offset",s:"Current Sensor Calibration ผ่าน XTOOL"},
+     {t:"เปลี่ยน Sensor",s:"ถ้า Noise ยังอยู่ → เปลี่ยน Hall Sensor"}
+   ],
+   expected:"Current Signal Noise: < 1A RMS",
+   causes:["EMI จาก HV Cable","Shield ขาด/ไม่ Ground","Sensor เสื่อม"],
+   fixes:["แยก Sensor Wire จาก HV","Ground Shield","เปลี่ยน Sensor"],
+   danger:""},
+
+  {id:52,code:"P0A3B",cat:"sensor",sev:"low",
+   title:"Voltage Reference Error — ADC BMS",
+   desc:"ADC Reference Voltage บน BMS Board ผิดปกติ — ทุก Voltage อ่านผิด",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A3B"},
+     {t:"ดู Reference Voltage",s:"Live Data → <code>ADC Reference Voltage</code>"},
+     {t:"เปรียบทุก Cell",s:"ดูว่าค่า Cell Voltage ทุกเซลล์ผิดพลาดในทิศทางเดียวกันหรือไม่"},
+     {t:"Power Cycle",s:"ดับ 5 นาที → เปิด → ตรวจซ้ำ"},
+     {t:"ตรวจ 3.3V Supply",s:"ตรวจแรงดัน 3.3V Reference บน BMS Board"},
+     {t:"เปลี่ยน BMS Board",s:"ถ้า Reference ผิด → เปลี่ยน BMS"}
+   ],
+   expected:"ADC Reference: 3.30V ±0.05V",
+   causes:["LDO Regulator 3.3V เสีย","BMS Board เสีย","ESD ทำลาย ADC"],
+   fixes:["เปลี่ยน BMS Board"],
+   danger:""},
+
+  {id:53,code:"P0A4C",cat:"sensor",sev:"low",
+   title:"Battery Gas/Smoke Sensor Warning",
+   desc:"เซ็นเซอร์ตรวจแก๊สหรือควันใน Battery Box ตรวจพบค่าผิดปกติ",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"BMS → P0A4C"},
+     {t:"ดู Gas Sensor",s:"Live Data → <code>Battery Gas Sensor Level</code>"},
+     {t:"ตรวจกายภาพ",s:"ดมกลิ่น/ตรวจบริเวณ Battery — หากมีกลิ่นผิดปกติ ให้อพยพทันที"},
+     {t:"ตรวจ Sensor",s:"ตรวจ Gas Sensor Connector — Sensor อาจ False Alarm จาก Moisture"},
+     {t:"Calibrate / Replace",s:"Special Functions → Gas Sensor Calibration หรือเปลี่ยน Sensor"},
+     {t:"Clear & Monitor",s:"ตรวจ 24 ชม."}
+   ],
+   expected:"Gas Level: Normal (Background Level)",
+   causes:["Cell Venting (จริง — อันตราย)","Sensor เสื่อม — False Alarm","Moisture ใน Sensor"],
+   fixes:["ถ้า Venting จริง → ส่ง Service Center","ถ้า False → เปลี่ยน Sensor"],
+   danger:"🚨 ถ้าสงสัย Venting จริง ห้ามขับ ห้าม Charge — ส่งศูนย์ทันที"},
+
+  {id:54,code:"P0A4D",cat:"sensor",sev:"low",
+   title:"Crash/Tilt Sensor — Battery Protection Active",
+   desc:"เซ็นเซอร์การกระแทกหรือเอียงตัวรถตรวจพบเหตุการณ์ผิดปกติ",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"P0A4D + ดู Freeze Frame"},
+     {t:"ตรวจ Event Log",s:"BMS → Event History → ดูเวลาเกิดเหตุ"},
+     {t:"ตรวจรอยชน",s:"ตรวจรอบรถ — มีรอยชน/ขูด/พื้นใต้รถ"},
+     {t:"ดู Tilt Angle",s:"Live Data → <code>Vehicle Tilt Angle</code>"},
+     {t:"Full Inspection",s:"ตรวจ Battery Housing — มีร้าว/รอยบุบหรือไม่"},
+     {t:"Clear + Test",s:"Clear Codes → ขับทดสอบ → ดู Codes กลับมาไหม"}
+   ],
+   expected:"No Crash/Tilt Event | Vehicle Upright",
+   causes:["อุบัติเหตุ","ขับบนทางขรุขระมาก","Sensor False Trigger"],
+   fixes:["ตรวจ Battery Housing","เปลี่ยน Sensor ถ้า False","รายงานอุบัติเหตุ"],
+   danger:"หลังชนต้องตรวจ Battery Housing ก่อนใช้งานทุกครั้ง"},
+
+  // === COMMUNICATION (55-60) ===
+  {id:55,code:"U0155",cat:"comm",sev:"high",
+   title:"Lost Communication with Instrument Cluster",
+   desc:"BMS ไม่ได้รับ/ไม่ส่งข้อมูลให้ Cluster — SOC ไม่แสดง",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"BMS + Cluster → U0155"},
+     {t:"ดู CAN Bus",s:"Live Data → <code>CAN Bus Error Count</code>"},
+     {t:"ตรวจ Cluster Power",s:"ตรวจ Fuse Cluster"},
+     {t:"Power Cycle",s:"ดับรถ 5 นาที → เปิด"},
+     {t:"ตรวจ CAN H/L",s:"วัดแรงดัน CAN H (2.5–3.5V) CAN L (1.5–2.5V)"},
+     {t:"ตรวจ Termination",s:"ตรวจ Termination Resistor 120Ω ที่ปลาย Bus ทั้งสอง"}
+   ],
+   expected:"CAN H: ~2.8V | CAN L: ~2.2V | Error Count: 0",
+   causes:["Fuse Cluster ขาด","CAN Bus Short/Open","Termination ผิด"],
+   fixes:["เปลี่ยน Fuse","ซ่อม CAN Bus","ยืนยัน Termination"],
+   danger:""},
+
+  {id:56,code:"U0121",cat:"comm",sev:"high",
+   title:"Lost Communication with ABS/ESC — Battery Limit",
+   desc:"BMS ไม่รับข้อมูล Wheel Speed จาก ABS — ไม่สามารถปรับ Regen ตาม Traction ได้",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC ทั้งระบบ",s:"BMS + ABS + VCU → Read ALL"},
+     {t:"ดู ABS Status",s:"ABS Module → Live Data → Wheel Speed"},
+     {t:"ตรวจ CAN Bus",s:"ดู ABS-VCU-BMS CAN Network"},
+     {t:"Power Cycle",s:"ดับรถ → เปิด"},
+     {t:"ตรวจ ABS Module",s:"ตรวจ Connector ABS Module"},
+     {t:"Clear & Drive Test",s:"Clear → ขับ 20 กม./ชม. → ดู Codes"}
+   ],
+   expected:"Wheel Speed ทุกล้อ = Valid | CAN: Active",
+   causes:["ABS Module เสีย","CAN Bus Harness ชำรุด","ABS Wheel Sensor เสีย"],
+   fixes:["ตรวจ ABS Wheel Sensor","ซ่อม CAN Harness","เปลี่ยน ABS Module"],
+   danger:""},
+
+  {id:57,code:"U0101",cat:"comm",sev:"high",
+   title:"Lost Communication with VCU",
+   desc:"BMS สูญเสียการสื่อสารกับ Vehicle Control Unit — รถอาจไม่ตอบสนอง",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC",s:"BMS → U0101"},
+     {t:"VCU Diagnostics",s:"XTOOL → VCU → Read Codes"},
+     {t:"Power Cycle",s:"Hard Reset: ปลด 12V Battery 5 นาที → ต่อใหม่"},
+     {t:"ตรวจ VCU Power",s:"ตรวจ Fuse VCU + 12V Supply"},
+     {t:"ตรวจ CAN Main Bus",s:"ตรวจ CAN H/L ระหว่าง VCU กับ BMS"},
+     {t:"ตัดสินใจ",s:"CAN OK + Power OK → VCU หรือ BMS เสีย"}
+   ],
+   expected:"VCU Communication: ACTIVE",
+   causes:["VCU ไม่มีไฟ","CAN Bus ขาด","VCU เสีย","BMS เสีย"],
+   fixes:["ตรวจ Fuse VCU","ซ่อม CAN","เปลี่ยน VCU/BMS"],
+   danger:"รถอาจขับไม่ได้ — ลากไปศูนย์"},
+
+  {id:58,code:"U0140",cat:"comm",sev:"med",
+   title:"Lost Communication with Body Control Module",
+   desc:"BMS ไม่ได้รับข้อมูล Door/Lock/Ignition จาก BCM",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"BMS + BCM → U0140"},
+     {t:"BCM Diagnostics",s:"XTOOL → BCM → Read Codes"},
+     {t:"ตรวจ BCM Power",s:"ตรวจ Fuse BCM"},
+     {t:"Power Cycle",s:"ดับรถ 5 นาที"},
+     {t:"ตรวจ CAN",s:"ตรวจ CAN ระหว่าง BCM-BMS"},
+     {t:"Clear & Test Functions",s:"Clear → ทดสอบ ล็อค/ปลดล็อค → อ่านโค้ด"}
+   ],
+   expected:"BCM Communication: ACTIVE",
+   causes:["Fuse BCM ขาด","CAN Bus ขาด","BCM เสีย"],
+   fixes:["เปลี่ยน Fuse","ซ่อม CAN","เปลี่ยน BCM"],
+   danger:""},
+
+  {id:59,code:"U0073",cat:"comm",sev:"high",
+   title:"CAN Bus Off — High Speed CAN",
+   desc:"High Speed CAN Bus เข้าสถานะ Bus Off — ทุก Module ในเครือข่ายหยุดสื่อสาร",
+   vehicle:"L07 / S07",tool:"XTOOL",
+   steps:[
+     {t:"Read DTC ทุกระบบ",s:"Read ALL DTCs → U0073 + U01xx ต่างๆ"},
+     {t:"ดู CAN Status",s:"Live Data → <code>CAN Bus Status</code> — Bus Off หรือ Error Passive"},
+     {t:"ตรวจ Termination",s:"Disconnect Module ทีละตัว → ตรวจ Bus Recovery"},
+     {t:"ตรวจ Short",s:"ตรวจ CAN H-L Short กัน หรือ Short to Ground/Power"},
+     {t:"Power Cycle",s:"Hard Reset → ดู CAN กลับมาไหม"},
+     {t:"Isolate Source",s:"ถอด Module ทีละตัว → ระบุ Module ที่ทำให้ Bus Off"}
+   ],
+   expected:"CAN Bus: Active | Error Count: 0",
+   causes:["Module ใดModule หนึ่ง Transmit Error สูง","CAN Wire Short","Termination ผิด"],
+   fixes:["ค้นหา Module ที่ทำให้ Bus Off → เปลี่ยน","ซ่อม CAN Wire","ตรวจ Termination"],
+   danger:"⚠️ ทุกระบบไม่ทำงาน — รถไม่ปลอดภัยขับ"},
+
+  {id:60,code:"U0300",cat:"comm",sev:"med",
+   title:"Software Incompatibility — BMS vs VCU Firmware",
+   desc:"BMS Firmware Version ไม่ Compatible กับ VCU — พฤติกรรมผิดปกติ",
+   vehicle:"L07 / S07",tool:"XTOOL D9 Pro",
+   steps:[
+     {t:"Read DTC",s:"U0300"},
+     {t:"ตรวจ Firmware Version",s:"Special Functions → <strong>ECU Version Info</strong> → บันทึก BMS + VCU Version"},
+     {t:"เปรียบกับ Spec",s:"ตรวจ Compatibility Matrix จาก Deepal Service Portal"},
+     {t:"Update Firmware",s:"Special Functions → OTA / Online Update — อัพเดต BMS หรือ VCU"},
+     {t:"Verify",s:"ตรวจ Version ใหม่ → Clear Codes"},
+     {t:"Drive Test",s:"ขับทดสอบ → Monitor ทุกระบบ"}
+   ],
+   expected:"BMS / VCU Firmware: Compatible Version Pair",
+   causes:["อัพเดต Firmware ไม่ครบทุก Module","เปลี่ยน BMS/VCU โดยไม่อัพเดต"],
+   fixes:["Update Firmware ให้ครบ","ตรวจ Compatibility ก่อนเปลี่ยน Module"],
+   danger:""}
+];
+
+// ===== STATE =====
+let done = JSON.parse(localStorage.getItem('ev_done') || '{}');
+let currentCase = null;
+let currentFilter = 'all';
+let currentSearch = '';
+
+// ===== RENDER =====
+function saveDone() { localStorage.setItem('ev_done', JSON.stringify(done)); }
+
+function updateProgress() {
+  const total = CASES.length;
+  const doneCount = Object.values(done).filter(Boolean).length;
+  document.getElementById('done-count').textContent = doneCount;
+  document.getElementById('progress-fill').style.width = (doneCount/total*100) + '%';
+  document.getElementById('progress-text').textContent = `${doneCount} / ${total}`;
+}
+
+function getFilteredCases() {
+  return CASES.filter(c => {
+    const matchCat = currentFilter === 'all' || c.cat === currentFilter;
+    const q = currentSearch.toLowerCase();
+    const matchSearch = !q || c.code.toLowerCase().includes(q) || c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q);
+    return matchCat && matchSearch;
+  });
+}
+
+function renderGrid() {
+  const grid = document.getElementById('case-grid');
+  const cases = getFilteredCases();
+  if (!cases.length) {
+    grid.innerHTML = '<div class="empty-state">🔍 ไม่พบเคสที่ตรงกับการค้นหา</div>';
+    return;
+  }
+  grid.innerHTML = cases.map(c => `
+    <div class="case-card cat-${c.cat}${done[c.id] ? ' done':''}" onclick="openCase(${c.id})">
+      <div class="card-header">
+        <span class="case-num">#${String(c.id).padStart(2,'0')}</span>
+        <span class="case-code">${c.code}</span>
+        <span class="cat-badge">${catLabel(c.cat)}</span>
+        <span class="sev-dot sev-${c.sev}"></span>
+      </div>
+      <div class="card-body">
+        <div class="card-title">${c.title}</div>
+        <div class="card-desc">${c.desc}</div>
+        <div class="card-tags">
+          <span class="tag">${c.vehicle}</span>
+          <span class="tag">${c.tool}</span>
+          <span class="tag">⚙️ ${c.steps.length} ขั้นตอน</span>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span class="step-count">ความรุนแรง: ${sevLabel(c.sev)}</span>
+        <button class="btn-open" onclick="event.stopPropagation();openCase(${c.id})">เปิด →</button>
+      </div>
+    </div>
+  `).join('');
+  updateProgress();
+}
+
+function catLabel(cat) {
+  const m = {battery:'Battery',bms:'BMS',thermal:'Thermal',charge:'Charge',balance:'Balance',sensor:'Sensor',comm:'Comm'};
+  return m[cat]||cat;
+}
+
+function sevLabel(s) {
+  return {high:'🔴 สูง',med:'🟡 กลาง',low:'🟢 ต่ำ'}[s]||s;
+}
+
+// ===== MODAL =====
+function openCase(id) {
+  currentCase = CASES.find(c => c.id === id);
+  if (!currentCase) return;
+  renderModal(currentCase);
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function renderModal(c) {
+  document.getElementById('m-code').textContent = c.code;
+  document.getElementById('m-title').textContent = c.title;
+
+  const stepsHtml = c.steps.map((s,i)=>`
+    <li class="step-item">
+      <span class="step-num">${i+1}</span>
+      <div class="step-text"><strong>${s.t}</strong><br>${s.s}</div>
+    </li>
+  `).join('');
+
+  const causesHtml = c.causes.map(x=>`
+    <li class="cause-item"><span class="cause-bullet">▶</span><span class="cause-text">${x}</span></li>
+  `).join('');
+
+  const fixesHtml = c.fixes.map(x=>`
+    <div class="fix-item"><span class="fix-bullet">✓</span><span class="fix-text">${x}</span></div>
+  `).join('');
+
+  const dangerHtml = c.danger ? `
+    <div class="section">
+      <div class="danger-box">⚠️ <div>${c.danger}</div></div>
+    </div>
+  ` : '';
+
+  document.getElementById('m-body').innerHTML = `
+    <div class="section">
+      <div class="section-title">ข้อมูลทั่วไป</div>
+      <div class="info-grid">
+        <div class="info-item"><div class="info-item-label">รหัส DTC</div><div class="info-item-val" style="font-family:var(--mono);color:var(--accent)">${c.code}</div></div>
+        <div class="info-item"><div class="info-item-label">หมวดหมู่</div><div class="info-item-val">${catLabel(c.cat)}</div></div>
+        <div class="info-item"><div class="info-item-label">รุ่นรถ</div><div class="info-item-val">${c.vehicle}</div></div>
+        <div class="info-item"><div class="info-item-label">ความรุนแรง</div><div class="info-item-val">${sevLabel(c.sev)}</div></div>
+        <div class="info-item" style="grid-column:1/-1"><div class="info-item-label">เครื่องมือ</div><div class="info-item-val">${c.tool}</div></div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">รายละเอียด</div>
+      <p style="font-size:14px;color:var(--text);line-height:1.7">${c.desc}</p>
+    </div>
+    ${dangerHtml}
+    <div class="section">
+      <div class="section-title">ขั้นตอนการวินิจฉัย</div>
+      <ul class="steps-list">${stepsHtml}</ul>
+    </div>
+    <div class="section">
+      <div class="section-title">ค่าที่ควรอ่านได้</div>
+      <div class="expected-box">
+        <div class="expected-label">EXPECTED VALUES</div>
+        <div class="expected-val">${c.expected}</div>
+      </div>
+    </div>
+    <div class="section">
+      <div class="section-title">สาเหตุที่เป็นไปได้</div>
+      <ul class="cause-list">${causesHtml}</ul>
+    </div>
+    <div class="section">
+      <div class="section-title">วิธีแก้ไข</div>
+      ${fixesHtml}
+    </div>
+  `;
+
+  const doneBtn = document.getElementById('btn-done');
+  if (done[c.id]) {
+    doneBtn.textContent = '↩ ยังไม่เสร็จ';
+    doneBtn.classList.add('undone');
+  } else {
+    doneBtn.textContent = '✓ ทำแบบฝึกหัดเสร็จแล้ว';
+    doneBtn.classList.remove('undone');
+  }
+
+  const idx = CASES.indexOf(currentCase);
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = idx === CASES.length - 1;
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+}
+
+function toggleDone() {
+  if (!currentCase) return;
+  done[currentCase.id] = !done[currentCase.id];
+  saveDone();
+  renderGrid();
+  renderModal(currentCase);
+}
+
+function navCase(dir) {
+  const idx = CASES.indexOf(currentCase);
+  const next = CASES[idx + dir];
+  if (next) { currentCase = next; renderModal(next); }
+}
+
+// Close on overlay click
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeModal();
+  if (document.getElementById('modal-overlay').classList.contains('open')) {
+    if (e.key === 'ArrowRight') navCase(1);
+    if (e.key === 'ArrowLeft') navCase(-1);
+  }
+});
+
+// Filter buttons
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.cat;
+    renderGrid();
+  });
+});
+
+// Search
+document.getElementById('search-input').addEventListener('input', e => {
+  currentSearch = e.target.value;
+  renderGrid();
+});
+
+// Init
+renderGrid();
+</script>
+</body>
+</html>
